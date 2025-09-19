@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Authenticity Verifier</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+        /* Custom scrollbar for hash display area */
+        .hash-output::-webkit-scrollbar {
+            width: 8px;
+        }
+        .hash-output::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 4px;
+        }
+        .hash-output::-webkit-scrollbar-thumb {
+            background: #9ca3af;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="container bg-white rounded-2xl shadow-xl overflow-hidden p-6 md:p-10 w-full">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2">
+                Document Authenticity Verifier
+            </h1>
+            <p class="text-gray-600 text-lg">
+                Verify the integrity of your documents with a unique hash.
+            </p>
+        </header>
+
+        <!-- Verification Section -->
+        <section class="mb-8">
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Verify a Document</h2>
+                <div class="mb-4">
+                    <label for="documentInput" class="block text-gray-700 font-semibold mb-2">Enter Document Hash:</label>
+                    <input type="text" id="documentInput" placeholder="Paste the unique document hash here..."
+                           class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm md:text-base">
+                </div>
+                <button onclick="verifyDocument()"
+                        class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-indigo-700 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    Verify Authenticity
+                </button>
+                <div id="verificationResult" class="mt-4 p-4 text-center rounded-lg font-bold"></div>
+            </div>
+        </section>
+
+        <!-- Hash Generation Section -->
+        <section>
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Generate a New Document Hash</h2>
+                <p class="text-gray-600 mb-4">
+                    Enter some content to generate a unique SHA-256 hash for your document.
+                </p>
+                <div class="mb-4">
+                    <label for="contentInput" class="block text-gray-700 font-semibold mb-2">Document Content:</label>
+                    <textarea id="contentInput" rows="4" placeholder="Type or paste your document content here..."
+                              class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm md:text-base"></textarea>
+                </div>
+                <button onclick="generateHash()"
+                        class="w-full bg-green-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-green-700 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Generate Hash
+                </button>
+                <div id="hashOutput" class="hash-output mt-4 bg-gray-200 text-gray-800 p-4 rounded-xl break-all text-sm md:text-base overflow-y-auto max-h-40 relative">
+                    <span id="hashDisplay" class="font-mono"></span>
+                </div>
+                <div class="mt-4">
+                    <button id="copyButton" onclick="copyHash()"
+                            class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-700 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-blue-400"
+                            disabled>
+                        Copy Hash
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Message Box -->
+        <div id="messageBox" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl shadow-xl p-8 max-w-sm w-full text-center">
+                <p id="messageText" class="text-gray-800 text-lg font-semibold mb-6"></p>
+                <button onclick="hideMessage()" class="w-full bg-indigo-600 text-white py-3 px-6 rounded-xl hover:bg-indigo-700 transition-colors duration-300">
+                    OK
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Use a simple, simulated database for demonstration purposes.
+        // In a real application, this would be a secure backend database.
+        const VALID_DOCUMENTS = {
+            'e8b4e7a8e7a4b7c6d6d4e8a7b8f9e6d7a4b7f8c6d4a8e8b7f8c9d4e7b8f9c6d7': true,
+            'd4e8c9b7e6d7a4b7f8c6d4a8e8b7f8c9d4e7b8f9e6d7a4b7f8c6d4a8e8b7f8c9': true,
+            'document-sample-hash-1234567890': true
+        };
+
+        const verificationResult = document.getElementById('verificationResult');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+        const hashDisplay = document.getElementById('hashDisplay');
+        const copyButton = document.getElementById('copyButton');
+
+        // Function to show a custom message box
+        function showMessage(message) {
+            messageText.textContent = message;
+            messageBox.classList.remove('hidden');
+            messageBox.classList.add('flex');
+        }
+
+        // Function to hide the custom message box
+        function hideMessage() {
+            messageBox.classList.remove('flex');
+            messageBox.classList.add('hidden');
+        }
+
+        async function verifyDocument() {
+            const documentHash = document.getElementById('documentInput').value.trim();
+
+            // Clear previous message
+            verificationResult.textContent = '';
+            verificationResult.classList.remove('bg-red-200', 'text-red-800', 'bg-green-200', 'text-green-800');
+
+            if (documentHash === '') {
+                showMessage("Please enter a document hash to verify.");
+                return;
+            }
+
+            // Simulate a delayed backend check
+            setTimeout(() => {
+                if (VALID_DOCUMENTS[documentHash]) {
+                    verificationResult.textContent = '✅ Document is authentic!';
+                    verificationResult.classList.add('bg-green-200', 'text-green-800');
+                } else {
+                    verificationResult.textContent = '❌ Document not found or is not authentic.';
+                    verificationResult.classList.add('bg-red-200', 'text-red-800');
+                }
+            }, 500);
+        }
+
+        async function generateHash() {
+            const content = document.getElementById('contentInput').value.trim();
+
+            if (content === '') {
+                showMessage("Please enter some content to generate a hash.");
+                return;
+            }
+
+            // Simple hash generation function (for demonstration)
+            const textEncoder = new TextEncoder();
+            const data = textEncoder.encode(content);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+            hashDisplay.textContent = hashHex;
+            copyButton.disabled = false;
+
+            // Optional: Add the newly generated hash to the simulated database
+            VALID_DOCUMENTS[hashHex] = true;
+        }
+
+        function copyHash() {
+            const hashText = hashDisplay.textContent;
+            if (hashText) {
+                // Use the older document.execCommand('copy') for better iframe compatibility
+                const tempInput = document.createElement('textarea');
+                tempInput.value = hashText;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showMessage("Hash copied to clipboard!");
+            }
+        }
+    </script>
+</body>
+</html>
